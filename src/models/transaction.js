@@ -22,7 +22,7 @@ const transactionSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ["PENDING", "COMPLETED", "INCOMPLETED", "REVERSED"],
+        values: ["PENDING", "COMPLETED", "FAILED", "REVERSED"],
       },
       default: "PENDING",
       required: [true, "The status is important"],

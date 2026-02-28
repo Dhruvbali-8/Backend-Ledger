@@ -20,7 +20,7 @@ const ledgerSchema = new mongoose.Schema(
         type:Number,
         immutable: true,
         required:[true,"Ledger must have an amount"],
-    },
+    }, 
     type: {
         type:String,
          enum:{

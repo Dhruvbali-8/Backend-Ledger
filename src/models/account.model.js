@@ -1,3 +1,4 @@
+const ledgerSchema = require("./ledger");
 const mongoose = require("mongoose");
 
 const accountSchema = new mongoose.Schema(
@@ -9,22 +10,53 @@ const accountSchema = new mongoose.Schema(
       index: true,
     },
     status: {
-        type:String,
+      type: String,
       enum: {
         values: ["ACTIVE", "FROZEN", "CLOSED"],
         message: "status can be either active, frozen or closed",
       },
-      default : "ACTIVE",
+      default: "ACTIVE",
     },
     currency: {
       type: String,
-      required : [true,"Currency is needed while creating account"],
+      required: [true, "Currency is needed while creating account"],
       default: "INR",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-accountSchema.index({user:1,status:1})
+accountSchema.methods.getBalance = async function () {
+  const balanceData = await ledgerSchema.agregate([
+    { $match: { Account: this._id } },
+    {
+      $group: {
+        _id: null,
+        totalDebit: {
+          $sum: {
+            $cond: [{ $eq: ["$type", "ACTIVE"] }, "$amount", 0],
+          },
+        },
+        totalCredit: {
+          $sum: {
+            $cond: [{ $eq: ["$type", "CREDIT"] }, "$amount", 0],
+          },
+        },
+      },
+    },
+    {
+      $project :{
+        _id:0,
+        balance :{$subtract : ["$totalCredit" , "$totalDebit"]}
+      }
+    }
+  ])
 
-module.exports = mongoose.model("Account",accountSchema);
+  if(balanceData.length === 0) return 0;
+
+  return balanceData[0].balance;
+};
+
+accountSchema.index({ user: 1, status: 1 });
+
+module.exports = mongoose.model("Account", accountSchema);
